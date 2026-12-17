@@ -4,7 +4,6 @@ import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import FormattedDate from '../components/FormattedDate.astro';
 import Header from '../components/Header.astro';
-import { getMissionRank } from '../lib/posts';
 
 type PostLink = { title: string; href: string };
 interface Props {
@@ -18,7 +17,6 @@ interface Props {
 	back?: { href: string; label: string };
 	newer?: PostLink;
 	older?: PostLink;
-	rank?: 'S' | 'A' | 'B' | 'C' | 'D';
 }
 
 const {
@@ -32,10 +30,7 @@ const {
 	back = { href: '/writeups', label: 'Writeups' },
 	newer,
 	older,
-	rank,
 } = Astro.props;
-const isWriteup = back.href.startsWith('/writeups') && !tags.includes('cert-journey');
-const missionRank = rank ?? getMissionRank(tags);
 const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const hasToc = toc.length >= 3;
 ---
@@ -51,7 +46,6 @@ const hasToc = toc.length >= 3;
 			<header class="post-head">
 				<a class="link-arrow back" href={back.href}><span aria-hidden="true">&larr;</span> {back.label}</a>
 				<p class="meta">
-					{isWriteup && <span class="mission">Mission report · Rank {missionRank}</span>}
 					{pubDate && <FormattedDate date={pubDate} />}
 					{minutes && <span>{minutes} min read</span>}
 					{updatedDate && (
@@ -145,9 +139,6 @@ const hasToc = toc.length >= 3;
 				letter-spacing: 0.06em;
 				text-transform: uppercase;
 				color: var(--muted);
-			}
-			.mission {
-				color: var(--accent-light);
 			}
 			.meta > * + *::before {
 				content: '/';

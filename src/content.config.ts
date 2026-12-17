@@ -14,8 +14,6 @@ const blog = defineCollection({
 			tags: z.array(z.string()).optional().default([]),
 			thumbnail: z.string().optional(),
 			externalUrl: z.string().url().optional(),
-			// Optional mission rank; otherwise worked out from the tags.
-			rank: z.enum(['S', 'A', 'B', 'C', 'D']).optional(),
 		}),
 });
 

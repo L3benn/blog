@@ -1,5 +1,5 @@
 ---
-import { getMissionRank, getPostType, type Post } from '../lib/posts';
+import { getPostType, type Post } from '../lib/posts';
 import FormattedDate from './FormattedDate.astro';
 
 interface Props {
@@ -10,7 +10,6 @@ interface Props {
 const { post, featured = false, index = 0 } = Astro.props;
 const { title, description, pubDate, tags = [], thumbnail } = post.data;
 const type = getPostType(tags);
-const rank = post.data.rank ?? getMissionRank(tags);
 ---
 
 <a
@@ -22,9 +21,6 @@ const rank = post.data.rank ?? getMissionRank(tags);
 >
 	<div class="thumb">
 		{thumbnail && <img src={thumbnail} alt="" loading={featured ? 'eager' : 'lazy'} decoding="async" />}
-		<span class:list={['stamp', `rank-${rank}`]} title={`${rank}-rank mission`}>
-			<small>Rank</small>{rank}
-		</span>
 	</div>
 	<div class="body">
 		<div class="meta">
@@ -60,45 +56,6 @@ const rank = post.data.rank ?? getMissionRank(tags);
 		object-fit: cover;
 		filter: saturate(0.85) brightness(0.9);
 		transition: transform 0.9s var(--ease), filter 0.5s;
-	}
-	/* mission rank stamp, inked onto the corner of the thumbnail */
-	.stamp {
-		position: absolute;
-		top: 0.8rem;
-		right: 0.8rem;
-		display: grid;
-		place-items: center;
-		width: 3.1rem;
-		height: 3.1rem;
-		font-family: var(--serif);
-		font-size: 1.7rem;
-		font-style: italic;
-		line-height: 1;
-		color: var(--stamp);
-		background: rgba(7, 8, 10, 0.72);
-		border: 2px solid var(--stamp);
-		border-radius: 6px;
-		outline: 1px solid var(--stamp);
-		outline-offset: 2px;
-		transform: rotate(-8deg);
-		backdrop-filter: blur(4px);
-		transition: transform 0.35s var(--ease);
-		--stamp: #c9ced8;
-	}
-	.stamp small {
-		margin-bottom: -0.35rem;
-		font-family: var(--mono);
-		font-size: 0.5rem;
-		font-style: normal;
-		letter-spacing: 0.18em;
-		text-transform: uppercase;
-	}
-	.rank-S { --stamp: #ff5a5f; }
-	.rank-A { --stamp: #ff9a5a; }
-	.rank-B { --stamp: #e8c95a; }
-	.rank-C { --stamp: #9db487; }
-	.post-card:hover .stamp {
-		transform: rotate(0deg) scale(1.06);
 	}
 	.post-card:hover .thumb img {
 		transform: scale(1.045);
