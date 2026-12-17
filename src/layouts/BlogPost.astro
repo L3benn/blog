@@ -209,7 +209,7 @@ const hasToc = toc.length >= 3;
 			}
 
 			/* wide: sticky contents rail beside the article */
-			@media (min-width: 1081px) {
+			@media (min-width: 1300px) {
 				.with-toc {
 					display: grid;
 					grid-template-columns: minmax(0, var(--measure)) 230px;
@@ -223,9 +223,9 @@ const hasToc = toc.length >= 3;
 				}
 				.toc {
 					position: sticky;
-					top: 6.5rem;
+					top: 2rem;
 					align-self: start;
-					max-height: calc(100vh - 9rem);
+					max-height: calc(100vh - 4rem);
 					overflow-y: auto;
 				}
 				.toc summary {
@@ -233,7 +233,7 @@ const hasToc = toc.length >= 3;
 				}
 			}
 			/* narrow: collapsible contents box above the article */
-			@media (max-width: 1080px) {
+			@media (max-width: 1299px) {
 				.post-grid {
 					display: flex;
 					flex-direction: column;
@@ -317,7 +317,7 @@ const hasToc = toc.length >= 3;
 		<script>
 			// Collapse the contents box on narrow screens; highlight the current section on wide ones.
 			const details = document.querySelector<HTMLDetailsElement>('.toc details');
-			if (details && window.matchMedia('(max-width: 1080px)').matches) details.open = false;
+			if (details && window.matchMedia('(max-width: 1299px)').matches) details.open = false;
 
 			const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('.toc a'));
 			const byId = new Map(links.map((a) => [decodeURIComponent(a.hash.slice(1)), a]));
