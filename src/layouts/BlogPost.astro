@@ -109,10 +109,10 @@ const hasToc = toc.length >= 3;
 
 		<style>
 			main {
-				--measure: 720px;
+				--measure: 850px;
 			}
 			.post-head {
-				max-width: 860px;
+				max-width: var(--wrap);
 				margin: 0 auto 3.5rem;
 				padding-bottom: 2.5rem;
 				border-bottom: 1px solid var(--line);
@@ -161,7 +161,7 @@ const hasToc = toc.length >= 3;
 			}
 
 			.post-grid {
-				max-width: 860px;
+				max-width: var(--wrap);
 				margin: 0 auto;
 			}
 			.prose {
@@ -212,9 +212,9 @@ const hasToc = toc.length >= 3;
 			@media (min-width: 1081px) {
 				.with-toc {
 					display: grid;
-					grid-template-columns: minmax(0, var(--measure)) 230px;
+					grid-template-columns: minmax(0, var(--measure)) 220px;
 					justify-content: space-between;
-					gap: 4rem;
+					gap: 2.5rem;
 					max-width: var(--wrap);
 				}
 				.with-toc ~ .post-nav,
@@ -268,7 +268,7 @@ const hasToc = toc.length >= 3;
 				display: grid;
 				grid-template-columns: 1fr 1fr;
 				gap: 1.25rem;
-				max-width: 860px;
+				max-width: var(--wrap);
 				margin: 5rem auto 0;
 				padding-top: 2.5rem;
 				border-top: 1px solid var(--line);
