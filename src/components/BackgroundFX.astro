@@ -2,9 +2,27 @@
 // Kakashi background layer, behind all content:
 //  - Chidori: thin lightning bolts that arc across the page every few seconds
 //  - Kamui: a huge, faint Mangekyō pinwheel turning slowly in the corner
+//  - Forest: a dim leaf-forest backdrop with a few leaves drifting down
+
+// A handful of leaves, each with its own lane, size, speed and delay.
+const leaves = Array.from({ length: 9 }, (_, i) => ({
+	x: (i * 37 + 7) % 100,
+	size: 12 + ((i * 7) % 4) * 4,
+	dur: 18 + ((i * 5) % 7) * 3,
+	delay: -((i * 11) % 23),
+	sway: i % 2 ? 1 : -1,
+}));
 ---
 
 <div class="bgfx" aria-hidden="true">
+	<div class="forest"></div>
+	<div class="leaves">
+		{leaves.map((l) => (
+			<span style={`--x:${l.x}vw;--s:${l.size}px;--d:${l.dur}s;--delay:${l.delay}s;--sway:${l.sway}`}>
+				<svg viewBox="-12 -24 24 48"><path d="M0 -22 C12 -14 14 6 0 22 C-14 6 -12 -14 0 -22 Z" /><path class="vein" d="M0 -18 L0 20" /></svg>
+			</span>
+		))}
+	</div>
 	<svg class="kamui-mark" viewBox="0 0 200 200">
 		<circle cx="100" cy="100" r="94" fill="none" stroke="currentColor" stroke-width="5"></circle>
 		<circle cx="100" cy="100" r="58" fill="none" stroke="currentColor" stroke-width="1"></circle>
@@ -28,6 +46,44 @@
 		z-index: -1;
 		overflow: hidden;
 		pointer-events: none;
+	}
+	.forest {
+		position: absolute;
+		inset: 0;
+		background: url('/leaf-forest.svg') center bottom / cover no-repeat;
+		opacity: 0.32;
+		-webkit-mask-image: linear-gradient(transparent 0, #000 35%);
+		mask-image: linear-gradient(transparent 0, #000 35%);
+	}
+	.leaves span {
+		display: block;
+		position: absolute;
+		top: -60px;
+		left: var(--x);
+		width: var(--s);
+		color: var(--flak);
+		opacity: 0.4;
+		animation: leaf-fall var(--d) linear var(--delay) infinite;
+	}
+	.leaves svg {
+		display: block;
+		width: 100%;
+		fill: currentColor;
+		animation: leaf-spin 5s ease-in-out infinite alternate;
+	}
+	.leaves .vein {
+		fill: none;
+		stroke: rgba(7, 8, 10, 0.5);
+		stroke-width: 1.5;
+	}
+	@keyframes leaf-fall {
+		0% { transform: translate(0, 0); }
+		50% { transform: translate(calc(var(--sway) * 6vw), 55vh); }
+		100% { transform: translate(calc(var(--sway) * -2vw), 115vh); }
+	}
+	@keyframes leaf-spin {
+		from { transform: rotate(-35deg) rotateY(0deg); }
+		to { transform: rotate(40deg) rotateY(60deg); }
 	}
 	#chidori {
 		position: absolute;
@@ -56,7 +112,8 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.kamui-mark {
+		.kamui-mark,
+		.leaves {
 			animation: none;
 		}
 	}

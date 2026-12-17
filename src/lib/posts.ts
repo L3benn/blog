@@ -20,3 +20,13 @@ export function countTags(posts: Post[]): [string, number][] {
 	for (const p of posts) for (const t of p.data.tags ?? []) counts.set(t, (counts.get(t) ?? 0) + 1);
 	return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
+
+/**
+ * Mission rank for a writeup, from how many techniques it chains (non-meta tags).
+ * S = 5+, A = 4, B = 3, C = 2, D = 1 or fewer.
+ */
+export function getMissionRank(tags: string[] = []): 'S' | 'A' | 'B' | 'C' | 'D' {
+	const meta = new Set(['ctf', 'htb', 'web', 'cert-journey']);
+	const n = tags.filter((t) => !meta.has(t)).length;
+	return n >= 5 ? 'S' : n === 4 ? 'A' : n === 3 ? 'B' : n === 2 ? 'C' : 'D';
+}
