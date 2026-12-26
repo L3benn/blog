@@ -236,15 +236,27 @@
 		let lastTime = 0;
 		const interval = 60; // ms between frames — slow, lazy fall
 
+		let lastDpr = 0;
 		function resize() {
 			const dpr = Math.min(window.devicePixelRatio || 1, 2);
-			w = window.innerWidth;
-			h = window.innerHeight;
+			const nw = window.innerWidth;
+			const nh = window.innerHeight;
+			// Zooming fires repeated resize events without the viewport actually
+			// changing size; skip the (visible) reset when nothing really changed.
+			if (nw === w && nh === h && dpr === lastDpr) return;
+			w = nw;
+			h = nh;
+			lastDpr = dpr;
 			rainCanvas!.width = w * dpr;
 			rainCanvas!.height = h * dpr;
 			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 			columns = Math.floor(w / fontSize);
 			drops = Array.from({ length: columns }, () => Math.random() * -50);
+		}
+		let resizeTimer = 0;
+		function debouncedResize() {
+			clearTimeout(resizeTimer);
+			resizeTimer = window.setTimeout(resize, 150);
 		}
 
 		const monoFont = (getComputedStyle(root).getPropertyValue('--mono').trim() || 'monospace').split(',')[0].trim();
@@ -273,7 +285,7 @@
 		}
 
 		resize();
-		window.addEventListener('resize', resize);
+		window.addEventListener('resize', debouncedResize);
 		document.addEventListener('visibilitychange', () => {
 			if (document.hidden) {
 				cancelAnimationFrame(raf);

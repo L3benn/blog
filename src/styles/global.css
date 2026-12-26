@@ -38,25 +38,6 @@
 	--glow: none;
 }
 
-@view-transition {
-	navigation: auto;
-}
-::view-transition-old(root) {
-	animation: fade-out 0.2s ease both;
-}
-::view-transition-new(root) {
-	animation: fade-in 0.25s ease both;
-}
-@keyframes fade-out {
-	to { opacity: 0; }
-}
-@keyframes fade-in {
-	from { opacity: 0; }
-}
-::view-transition-group(site-header) {
-	animation-duration: 0s;
-}
-
 *,
 *::before,
 *::after {
@@ -577,9 +558,6 @@ tbody tr:hover {
 @media (prefers-reduced-motion: reduce) {
 	html {
 		scroll-behavior: auto;
-	}
-	@view-transition {
-		navigation: none;
 	}
 	*,
 	*::before,
