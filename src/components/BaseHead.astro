@@ -35,14 +35,9 @@ const { title, description, image = FallbackImage } = Astro.props;
 <Font cssVariable="--font-geist" preload />
 <Font cssVariable="--font-instrument" />
 <Font cssVariable="--font-geist-mono" />
-<meta name="theme-color" content="#07080a" />
+<meta name="theme-color" content="#232425" />
 <script is:inline>
 	document.documentElement.classList.add('js');
-	try {
-		document.documentElement.dataset.mode = localStorage.getItem('mode') === 'sharingan' ? 'sharingan' : 'chidori';
-	} catch {
-		document.documentElement.dataset.mode = 'chidori';
-	}
 </script>
 <!-- Canonical URL -->
 <link rel="canonical" href={canonicalURL} />

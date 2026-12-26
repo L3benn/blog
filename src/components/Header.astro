@@ -1,19 +1,18 @@
 ---
 import { SITE_TITLE } from '../consts';
 import HeaderLink from './HeaderLink.astro';
-import Sharingan from './Sharingan.astro';
 ---
 
 <header class="site-header" id="site-header">
 	<div class="bar">
-		<a href="/" class="logo" aria-label={`${SITE_TITLE} — home`}>{SITE_TITLE}<span>.</span></a>
+		<a href="/" class="logo" aria-label={`${SITE_TITLE} — home`}>{SITE_TITLE}<span class="cursor" aria-hidden="true"></span></a>
 
 		<nav class="nav-links" id="nav-links" aria-label="Main">
-			<HeaderLink href="/">Home</HeaderLink>
-			<HeaderLink href="/writeups">Writeups</HeaderLink>
-			<HeaderLink href="/cheatsheets">Cheatsheets</HeaderLink>
-			<HeaderLink href="/certs">Certifications</HeaderLink>
-			<HeaderLink href="/about">About</HeaderLink>
+			<HeaderLink href="/">~</HeaderLink>
+			<HeaderLink href="/writeups">./writeups</HeaderLink>
+			<HeaderLink href="/cheatsheets">./cheatsheets</HeaderLink>
+			<HeaderLink href="/certs">./certs</HeaderLink>
+			<HeaderLink href="/about">./about</HeaderLink>
 		</nav>
 
 		<div class="tools">
@@ -27,9 +26,6 @@ import Sharingan from './Sharingan.astro';
 				>
 				<span>Search</span>
 				<kbd>Ctrl K</kbd>
-			</button>
-			<button type="button" class="mode-btn" data-mode-toggle aria-pressed="false" aria-label="Toggle Sharingan mode" title="Reveal the Sharingan">
-				<Sharingan size={22} />
 			</button>
 			<button type="button" class="menu-btn" data-menu-toggle aria-expanded="false" aria-controls="nav-links" aria-label="Menu">
 				<span></span><span></span>
@@ -57,26 +53,35 @@ import Sharingan from './Sharingan.astro';
 		max-width: var(--wrap);
 		margin: 0 auto;
 		padding: 0.45rem 0.5rem 0.45rem 1.25rem;
-		background: rgba(12, 13, 17, 0.6);
+		background: rgba(27, 28, 29, 0.78);
 		border: 1px solid var(--line);
 		border-radius: 999px;
-		backdrop-filter: blur(18px) saturate(160%);
-		-webkit-backdrop-filter: blur(18px) saturate(160%);
-		transition: background 0.3s, border-color 0.3s, box-shadow 0.3s;
+		backdrop-filter: blur(10px);
+		-webkit-backdrop-filter: blur(10px);
+		transition: background 0.3s, border-color 0.3s;
 	}
 	.site-header.scrolled .bar {
-		background: rgba(10, 11, 14, 0.82);
+		background: rgba(24, 25, 26, 0.92);
 		border-color: var(--line-strong);
-		box-shadow: 0 12px 40px -16px rgba(0, 0, 0, 0.9);
 	}
 	.logo {
-		font-size: 1.02rem;
+		display: inline-flex;
+		align-items: center;
+		font-family: var(--mono);
+		font-size: 0.98rem;
 		font-weight: 600;
-		letter-spacing: -0.03em;
+		letter-spacing: -0.01em;
 		color: var(--text-strong);
 	}
-	.logo span {
-		color: var(--accent);
+	.cursor {
+		width: 0.55em;
+		height: 1.05em;
+		margin-left: 0.15em;
+		background: var(--accent);
+		animation: blink 1s steps(1) infinite;
+	}
+	@keyframes blink {
+		50% { opacity: 0; }
 	}
 	.nav-links {
 		display: flex;
@@ -84,11 +89,12 @@ import Sharingan from './Sharingan.astro';
 		margin: 0 auto;
 	}
 	.nav-links :global(a) {
-		padding: 0.42rem 0.85rem;
-		font-size: 0.875rem;
+		padding: 0.42rem 0.8rem;
+		font-family: var(--mono);
+		font-size: 0.82rem;
 		font-weight: 450;
 		color: var(--muted);
-		border-radius: 999px;
+		border-radius: 8px;
 		white-space: nowrap;
 		transition: color 0.2s, background 0.2s;
 	}
@@ -128,30 +134,6 @@ import Sharingan from './Sharingan.astro';
 	.search-btn kbd {
 		border-radius: 999px;
 		padding: 0.1em 0.6em;
-	}
-	.mode-btn {
-		width: 36px;
-		height: 36px;
-	}
-	.mode-btn:hover {
-		background: rgba(255, 255, 255, 0.06);
-	}
-	/* covered eye in Chidori mode, revealed with spinning tomoe in Sharingan mode */
-	.mode-btn :global(.iris) {
-		fill: #454b58;
-		transition: fill 0.4s;
-	}
-	.mode-btn :global(.tomoe) {
-		transition: transform 0.9s var(--ease);
-	}
-	.mode-btn[aria-pressed='true'] {
-		box-shadow: 0 0 18px rgba(255, 90, 95, 0.55);
-	}
-	.mode-btn[aria-pressed='true'] :global(.iris) {
-		fill: #e5383b;
-	}
-	.mode-btn[aria-pressed='true'] :global(.tomoe) {
-		transform: rotate(360deg);
 	}
 	.menu-btn {
 		display: none !important;
@@ -201,9 +183,9 @@ import Sharingan from './Sharingan.astro';
 			gap: 0;
 			margin: 0;
 			padding: 0.5rem;
-			background: #0d0e12;
+			background: var(--surface-1);
 			border: 1px solid var(--line-strong);
-			border-radius: 20px;
+			border-radius: 14px;
 			box-shadow: 0 24px 60px -20px #000;
 			opacity: 0;
 			visibility: hidden;

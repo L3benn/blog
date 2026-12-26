@@ -26,15 +26,33 @@ const stats = [
 <html lang="en">
 	<head>
 		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
+		<script is:inline>
+			// Decide up front (before paint) whether the boot intro plays, so the
+			// hero stays hidden underneath it. Skipped for reduced-motion users.
+			try {
+				if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+					document.documentElement.classList.add('intro');
+					// Safety net: never trap the page if the main script fails to run.
+					setTimeout(function () { document.documentElement.classList.remove('intro'); }, 7000);
+				}
+			} catch (e) {}
+		</script>
 	</head>
 	<body>
+		<div id="intro" aria-hidden="true">
+			<div class="intro-line">
+				<span class="intro-prompt">chiheb@l3benn:~$</span>
+				<span class="intro-type" data-text="' OR '1'='1'-- -"></span><span class="intro-caret"></span>
+				<span class="intro-note">dont work anymore</span>
+			</div>
+		</div>
 		<Header />
 		<main>
 			<section class="hero">
 				<div class="hero-text">
 					<p class="status">
 						<span class="dot" aria-hidden="true"></span>
-						{certNames.join(' · ')} certified
+						<span class="prompt">chiheb@l3benn:~$</span> {certNames.join(' · ')} certified
 					</p>
 					<h1>Breaking things, <em>on purpose.</em></h1>
 					<p class="lead">
@@ -52,25 +70,8 @@ const stats = [
 					</ul>
 				</div>
 
-				<div class="eye" aria-hidden="true" title="Hold to charge a Chidori">
-					<div class="eye-glow"></div>
-					<div class="eye-charge"></div>
-					<svg class="eye-rings" viewBox="0 0 400 400">
-						<circle class="ring ticks" cx="200" cy="200" r="194"></circle>
-						<circle class="ring" cx="200" cy="200" r="178"></circle>
-						<circle class="ring dashed" cx="200" cy="200" r="150"></circle>
-						<g class="orbit">
-							{[0, 120, 240].map((deg) => (
-								<g transform={`rotate(${deg} 200 200)`}>
-									<circle cx="200" cy="50" r="11.2"></circle>
-									<path d="M188.8 50 C188.8 32.4 209.6 24.4 224 32.4 C212.8 32.4 208 40.4 211.2 50 Z"></path>
-								</g>
-							))}
-						</g>
-						<circle class="ring strong" cx="200" cy="200" r="112"></circle>
-					</svg>
-					<img class="eye-avatar" src="/kakashi.jpg" alt="" width="200" height="200" draggable="false" />
-					<span class="eye-hint">hold to charge · Chidori</span>
+				<div class="portrait" aria-hidden="true">
+					<img class="portrait-img" src="/kakashi.jpg" alt="" width="260" height="260" draggable="false" />
 				</div>
 			</section>
 
@@ -198,14 +199,18 @@ const stats = [
 			.status {
 				display: inline-flex;
 				align-items: center;
-				gap: 0.65em;
+				gap: 0.6em;
 				margin: 0 0 1.8rem;
-				padding: 0.38em 0.95em 0.38em 0.75em;
-				font-size: 0.8rem;
+				padding: 0.4em 0.95em 0.4em 0.8em;
+				font-family: var(--mono);
+				font-size: 0.78rem;
 				color: var(--text);
 				background: rgba(255, 255, 255, 0.04);
 				border: 1px solid var(--line);
-				border-radius: 999px;
+				border-radius: 8px;
+			}
+			.status .prompt {
+				color: var(--accent);
 			}
 			.dot {
 				position: relative;
@@ -277,163 +282,20 @@ const stats = [
 				transform-origin: 0 50%;
 			}
 
-			/* avatar as the pupil of a slowly turning Sharingan */
-			.eye {
+			/* clean static portrait */
+			.portrait {
 				position: relative;
 				justify-self: center;
-				width: min(100%, 420px);
+				width: min(100%, 300px);
 				aspect-ratio: 1;
-				animation: eye-in 1.4s var(--ease) both 0.15s;
+				animation: rise 0.9s var(--ease) both 0.15s;
 			}
-			@keyframes eye-in {
-				from {
-					opacity: 0;
-					transform: scale(0.9) rotate(-18deg);
-				}
-			}
-			.eye-glow {
-				position: absolute;
-				inset: 8%;
-				border-radius: 50%;
-				background: radial-gradient(circle, rgba(var(--accent-rgb), 0.32), transparent 68%);
-				filter: blur(30px);
-				animation: breathe 6s ease-in-out infinite;
-			}
-			@keyframes breathe {
-				50% {
-					opacity: 0.55;
-					transform: scale(0.94);
-				}
-			}
-			.eye-rings {
-				position: absolute;
-				inset: 0;
+			.portrait-img {
 				width: 100%;
 				height: 100%;
-				overflow: visible;
-			}
-			.ring {
-				fill: none;
-				stroke: rgba(255, 255, 255, 0.1);
-				stroke-width: 1;
-			}
-			.ring.ticks {
-				stroke: rgba(255, 255, 255, 0.22);
-				stroke-width: 6;
-				stroke-dasharray: 1 9.16;
-				transform-origin: 200px 200px;
-				animation: spin 120s linear infinite reverse;
-			}
-			.ring.dashed {
-				stroke: rgba(var(--accent-rgb), 0.5);
-				stroke-dasharray: 3 9;
-			}
-			.ring.strong {
-				stroke: rgba(var(--accent-rgb), 0.55);
-				stroke-width: 1.5;
-			}
-			.orbit {
-				fill: var(--accent);
-				transform-origin: 200px 200px;
-				animation: spin 36s linear infinite;
-				filter: drop-shadow(0 0 10px rgba(var(--accent-rgb), 0.7));
-			}
-			@keyframes spin {
-				to {
-					transform: rotate(360deg);
-				}
-			}
-			.eye-avatar {
-				position: absolute;
-				inset: 0;
-				width: 50%;
-				height: 50%;
-				margin: auto;
 				object-fit: cover;
 				border-radius: 50%;
-				border: 1px solid rgba(255, 255, 255, 0.18);
-				box-shadow: 0 0 0 6px rgba(7, 8, 10, 0.9), 0 30px 80px -20px rgba(var(--accent-rgb), 0.6);
-			}
-
-			/* hold the eye to charge a Chidori, release to strike */
-			.eye {
-				cursor: grab;
-				user-select: none;
-				-webkit-user-select: none;
-				-webkit-touch-callout: none;
-				touch-action: none;
-			}
-			.eye-charge {
-				position: absolute;
-				inset: 22%;
-				border-radius: 50%;
-				opacity: 0;
-				background:
-					repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.9) 0 2deg, transparent 2deg 17deg),
-					radial-gradient(circle, rgba(var(--accent-rgb), 0.9), transparent 70%);
-				mask: radial-gradient(circle, transparent 46%, #000 50%, transparent 72%);
-				-webkit-mask: radial-gradient(circle, transparent 46%, #000 50%, transparent 72%);
-				filter: blur(0.5px) drop-shadow(0 0 12px rgba(var(--accent-rgb), 1));
-				transition: opacity 0.25s, transform 0.25s;
-				pointer-events: none;
-			}
-			.eye.charging {
-				cursor: grabbing;
-			}
-			.eye.charging .eye-charge {
-				opacity: calc(0.3 + var(--charge, 0) * 0.7);
-				transform: scale(calc(1 + var(--charge, 0) * 0.35));
-				animation: crackle 0.12s steps(3) infinite;
-			}
-			.eye.charging .orbit {
-				animation-duration: 1.2s;
-			}
-			.eye.charging .eye-glow {
-				opacity: 1;
-				transform: scale(calc(1 + var(--charge, 0) * 0.25));
-				animation: none;
-			}
-			.eye.charging .eye-avatar {
-				animation: buzz 0.09s steps(2) infinite;
-				box-shadow: 0 0 0 6px rgba(7, 8, 10, 0.9), 0 0 calc(40px + var(--charge, 0) * 80px) rgba(var(--accent-rgb), 0.9);
-			}
-			.eye.charged .eye-charge {
-				filter: blur(0.5px) drop-shadow(0 0 18px #fff);
-			}
-			@keyframes crackle {
-				33% { rotate: 120deg; }
-				66% { rotate: 240deg; }
-				100% { rotate: 360deg; }
-			}
-			@keyframes buzz {
-				50% { translate: 1px -1px; }
-			}
-			.eye-hint {
-				position: absolute;
-				left: 50%;
-				bottom: -0.6rem;
-				translate: -50% 0;
-				font-family: var(--mono);
-				font-size: 0.66rem;
-				letter-spacing: 0.14em;
-				text-transform: uppercase;
-				white-space: nowrap;
-				color: var(--faint);
-				opacity: 0;
-				transition: opacity 0.3s, color 0.3s;
-				pointer-events: none;
-			}
-			.eye:hover .eye-hint {
-				opacity: 1;
-			}
-			.eye.charging .eye-hint {
-				opacity: 1;
-				color: var(--accent);
-			}
-			@media (hover: none) {
-				.eye-hint {
-					opacity: 0.8;
-				}
+				border: 1px solid var(--line-strong);
 			}
 
 			/* ── Stats ────────────────────────────────────────── */
@@ -563,9 +425,7 @@ const stats = [
 				flex-wrap: wrap;
 				gap: 2rem;
 				padding: 3.2rem;
-				background:
-					radial-gradient(ellipse 70% 120% at 100% 0%, rgba(var(--accent-rgb), 0.14), transparent 60%),
-					var(--card-bg);
+				background: var(--card-bg);
 			}
 			.contact h2 {
 				margin: 0 0 0.9rem;
@@ -582,8 +442,8 @@ const stats = [
 					gap: 3.5rem;
 					padding: 1rem 0 3.5rem;
 				}
-				.eye {
-					width: min(78%, 320px);
+				.portrait {
+					width: min(70%, 260px);
 				}
 				.explore {
 					grid-template-columns: 1fr;
@@ -615,6 +475,105 @@ const stats = [
 			}
 		</style>
 
+		<style is:global>
+			/* ── Boot intro overlay ───────────────────────────────── */
+			#intro {
+				position: fixed;
+				inset: 0;
+				z-index: 9999;
+				display: none;
+				align-items: center;
+				justify-content: center;
+				padding: 1.5rem;
+				overflow: hidden;
+				background: var(--bg);
+				opacity: 1;
+				transition: opacity 0.55s var(--ease);
+			}
+			html.intro #intro {
+				display: flex;
+			}
+			#intro.done {
+				opacity: 0;
+			}
+			/* keep the hero hidden until the intro finishes, then let it rise in */
+			html.intro .hero-text > *,
+			html.intro .portrait {
+				animation-play-state: paused !important;
+			}
+			.intro-line {
+				display: inline-flex;
+				align-items: center;
+				max-width: 100%;
+				font-family: var(--mono);
+				font-size: clamp(0.72rem, 2.4vw, 1.3rem);
+				white-space: nowrap;
+			}
+			.intro-prompt {
+				color: var(--accent);
+				margin-right: 0.6em;
+			}
+			.intro-type {
+				position: relative;
+				display: inline-block;
+				color: var(--text-strong);
+			}
+			.intro-type::after {
+				content: '';
+				position: absolute;
+				left: 0;
+				top: 55%;
+				width: 100%;
+				height: 2px;
+				background: var(--accent);
+				transform: scaleX(0);
+				transform-origin: left;
+			}
+			#intro.reveal .intro-type {
+				color: var(--faint);
+				transition: color 0.5s var(--ease) 0.1s;
+				animation: intro-shake 0.3s var(--ease);
+			}
+			#intro.reveal .intro-type::after {
+				transform: scaleX(1);
+				transition: transform 0.45s var(--ease) 0.08s;
+			}
+			@keyframes intro-shake {
+				25% { transform: translateX(-3px); }
+				50% { transform: translateX(3px); }
+				75% { transform: translateX(-1px); }
+			}
+			.intro-caret {
+				display: inline-block;
+				width: 0.5em;
+				height: 1.1em;
+				margin-left: 0.14em;
+				background: var(--accent);
+				align-self: center;
+				animation: intro-blink 1s steps(1) infinite;
+			}
+			#intro:not(.typed) .intro-caret {
+				animation: none;
+			}
+			.intro-note {
+				color: var(--muted);
+				margin-left: 0.6em;
+				opacity: 0;
+				transform: translateY(3px);
+			}
+			#intro.reveal .intro-note {
+				opacity: 1;
+				transform: none;
+				transition: opacity 0.45s var(--ease), transform 0.45s var(--ease);
+			}
+			@keyframes intro-blink {
+				50% { opacity: 0; }
+			}
+			@media (prefers-reduced-motion: reduce) {
+				#intro { display: none !important; }
+			}
+		</style>
+
 		<script>
 			// Count the stats up from zero the first time they scroll into view.
 			const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -638,41 +597,55 @@ const stats = [
 				nums.forEach((el) => io.observe(el));
 			}
 
-			// Chidori: hold the eye to charge, release to strike.
-			const eye = document.querySelector<HTMLElement>('.eye');
-			if (eye && !reduce) {
-				let start = 0;
-				let raf = 0;
-				const FULL = 900;
-				const tick = (now: number) => {
-					const c = Math.min(1, (now - start) / FULL);
-					eye.style.setProperty('--charge', c.toFixed(3));
-					eye.classList.toggle('charged', c >= 1);
-					raf = requestAnimationFrame(tick);
+			// Boot intro: type the SQLi payload full-screen like a terminal, "reject"
+			// it, then wipe away to reveal the main page (which then animates in).
+			const html = document.documentElement;
+			const intro = document.getElementById('intro');
+			const introType = intro?.querySelector<HTMLElement>('.intro-type');
+
+			function endIntro() {
+				html.classList.remove('intro'); // unpause the hero so it rises in
+				intro?.remove();
+			}
+
+			if (html.classList.contains('intro') && intro && introType) {
+				const full = introType.dataset.text ?? '';
+				let i = 0;
+				let timer = 0;
+				let finished = false;
+
+				const finish = () => {
+					if (finished) return;
+					finished = true;
+					clearTimeout(timer);
+					introType.textContent = full;
+					intro.classList.add('typed', 'reveal'); // shake + strike + note
+					setTimeout(() => intro.classList.add('done'), 950); // then fade out
 				};
-				const begin = (e: PointerEvent) => {
-					if (e.button > 0) return;
-					e.preventDefault();
-					eye.setPointerCapture?.(e.pointerId);
-					start = performance.now();
-					eye.classList.add('charging');
-					raf = requestAnimationFrame(tick);
-				};
-				const release = (fire: boolean) => {
-					if (!eye.classList.contains('charging')) return;
-					cancelAnimationFrame(raf);
-					const charged = eye.classList.contains('charged');
-					eye.classList.remove('charging', 'charged');
-					eye.style.removeProperty('--charge');
-					if (fire && charged) {
-						const r = eye.getBoundingClientRect();
-						document.dispatchEvent(new CustomEvent('chidori-at', { detail: { x: r.left + r.width / 2, y: r.top + r.height / 2 } }));
+
+				const step = () => {
+					introType.textContent = full.slice(0, i);
+					if (i++ <= full.length) {
+						timer = window.setTimeout(step, 40 + Math.random() * 40);
+					} else {
+						intro.classList.add('typed');
+						setTimeout(finish, 420);
 					}
 				};
-				eye.addEventListener('pointerdown', begin);
-				eye.addEventListener('pointerup', () => release(true));
-				eye.addEventListener('pointercancel', () => release(false));
-				eye.addEventListener('contextmenu', (e) => e.preventDefault());
+				timer = window.setTimeout(step, 450);
+
+				// Fade-out complete → tear down and release the page.
+				intro.addEventListener('transitionend', (e) => {
+					if (e.propertyName === 'opacity' && intro.classList.contains('done')) endIntro();
+				});
+
+				// Let an impatient visitor skip straight to the site.
+				const skip = () => (finished ? endIntro() : finish());
+				intro.addEventListener('click', skip);
+				window.addEventListener('keydown', skip);
+			} else {
+				// Reduced motion or no intro: make sure nothing stays hidden.
+				endIntro();
 			}
 		</script>
 	</body>

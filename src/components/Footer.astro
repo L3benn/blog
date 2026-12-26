@@ -48,7 +48,7 @@ const quotes = [
 			<p>&copy; {year} Chiheb Mahfoudh</p>
 			<p class="keys">
 				<span><kbd>Ctrl</kbd> <kbd>K</kbd> search</span>
-				<span><kbd>S</kbd> Sharingan</span>
+				<span><kbd>/</kbd> quick nav</span>
 			</p>
 		</div>
 	</div>
@@ -81,7 +81,6 @@ const quotes = [
 		margin-top: 4rem;
 		padding: 0 var(--gutter);
 		border-top: 1px solid var(--line);
-		background: linear-gradient(rgba(255, 255, 255, 0.015), transparent);
 	}
 	.inner {
 		max-width: var(--wrap);
@@ -94,9 +93,10 @@ const quotes = [
 		gap: 2.5rem;
 	}
 	.logo {
-		font-size: 1.15rem;
+		font-family: var(--mono);
+		font-size: 1.1rem;
 		font-weight: 600;
-		letter-spacing: -0.03em;
+		letter-spacing: -0.01em;
 		color: var(--text-strong);
 	}
 	.logo span {
