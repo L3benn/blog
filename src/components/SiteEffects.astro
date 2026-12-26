@@ -236,17 +236,17 @@
 		let lastTime = 0;
 		const interval = 60; // ms between frames — slow, lazy fall
 
-		let lastDpr = 0;
 		function resize() {
+			// Browser page-zoom (Ctrl +/-) changes devicePixelRatio but not the CSS
+			// viewport size, and fires 'resize' on every step; a decorative canvas
+			// like this doesn't need to re-crisp for that, so it's deliberately
+			// ignored here — only an actual viewport size change resets it.
 			const dpr = Math.min(window.devicePixelRatio || 1, 2);
 			const nw = window.innerWidth;
 			const nh = window.innerHeight;
-			// Zooming fires repeated resize events without the viewport actually
-			// changing size; skip the (visible) reset when nothing really changed.
-			if (nw === w && nh === h && dpr === lastDpr) return;
+			if (nw === w && nh === h) return;
 			w = nw;
 			h = nh;
-			lastDpr = dpr;
 			rainCanvas!.width = w * dpr;
 			rainCanvas!.height = h * dpr;
 			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
