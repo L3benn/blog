@@ -1,0 +1,184 @@
+---
+import { getCollection } from 'astro:content';
+import { EMAIL, GITHUB_URL, LINKEDIN_URL, MEDIUM_URL } from '../consts';
+import { countTags, getPosts } from '../lib/posts';
+import FormattedDate from './FormattedDate.astro';
+
+const posts = await getPosts();
+const certs = await getCollection('certs');
+const cheatsheets = await getCollection('cheatsheets');
+const achievements = (await getCollection('achievements')).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+const tags = countTags(posts).slice(0, 14);
+---
+
+<aside class="sidebar">
+	<section class="card author">
+		<div class="cover"></div>
+		<img src="/kakashi.jpg" alt="" width="84" height="84" />
+		<h2>Chiheb Mahfoudh</h2>
+		<p>Offensive security student. Active Directory, web and CTF writeups.</p>
+		<dl>
+			<div><dd>{posts.length}</dd><dt><a href="/writeups">Writeups</a></dt></div>
+			<div><dd>{cheatsheets.length}</dd><dt><a href="/cheatsheets">Sheets</a></dt></div>
+			<div><dd>{certs.length}</dd><dt><a href="/certs">Certs</a></dt></div>
+		</dl>
+		<ul class="socials">
+			<li><a href={GITHUB_URL} target="_blank" rel="noopener">GitHub</a></li>
+			<li><a href={MEDIUM_URL} target="_blank" rel="noopener">Medium</a></li>
+			<li><a href={LINKEDIN_URL} target="_blank" rel="noopener">LinkedIn</a></li>
+			<li><a href={`mailto:${EMAIL}`}>Email</a></li>
+			<li><a href="/CV.pdf" target="_blank">CV</a></li>
+		</ul>
+	</section>
+
+	<section class="card widget">
+		<h3>Achievements</h3>
+		{achievements.map((a) => (
+			<a class="row" href={`/achievements/${a.id}/`}>
+				<span>{a.data.title}</span>
+				<small><FormattedDate date={a.data.pubDate} /></small>
+			</a>
+		))}
+	</section>
+
+	<section class="card widget">
+		<h3>Recent posts</h3>
+		{posts.slice(0, 5).map((p) => (
+			<a class="row recent" href={`/blog/${p.id}/`}>
+				{p.data.thumbnail && <img src={p.data.thumbnail} alt="" width="52" height="52" loading="lazy" />}
+				<span>{p.data.title}<small><FormattedDate date={p.data.pubDate} /></small></span>
+			</a>
+		))}
+	</section>
+
+	<section class="card widget">
+		<h3>Tags</h3>
+		<div class="tags">
+			{tags.map(([tag, n]) => <span class="tag">#{tag} {n}</span>)}
+		</div>
+	</section>
+</aside>
+
+<style>
+	.sidebar {
+		display: flex;
+		flex-direction: column;
+		gap: 1.25rem;
+	}
+	.author {
+		padding: 0 1.3rem 1.3rem;
+		text-align: center;
+	}
+	.cover {
+		height: 90px;
+		margin: 0 -1.3rem;
+		background: repeating-linear-gradient(135deg, rgba(var(--accent-rgb), 0.35) 0 2px, transparent 2px 14px), linear-gradient(120deg, #35505b, #1b2d36);
+		background-size: 200% 100%;
+		animation: slide 14s linear infinite alternate;
+	}
+	@keyframes slide {
+		to { background-position: 100% 0; }
+	}
+	.author img {
+		position: relative;
+		margin-top: -42px;
+		border-radius: 50%;
+		border: 3px solid var(--card-bg);
+		object-fit: cover;
+		transition: rotate 0.6s var(--ease), scale 0.4s var(--ease);
+	}
+	.author img:hover {
+		rotate: 8deg;
+		scale: 1.08;
+	}
+	.author h2 {
+		margin: 0.7rem 0 0.4rem;
+		font-size: 1.15rem;
+	}
+	.author p {
+		font-size: 0.86rem;
+		color: var(--muted);
+	}
+	dl {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		margin: 0 0 1rem;
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+	}
+	dl div {
+		padding: 0.6rem 0;
+	}
+	dd {
+		margin: 0;
+		font-size: 1.3rem;
+		font-weight: 700;
+		color: var(--text-strong);
+	}
+	dt {
+		font-size: 0.72rem;
+	}
+	.socials {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.4rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.socials a {
+		display: block;
+		padding: 0.25rem 0.7rem;
+		font-size: 0.78rem;
+		border: 1px solid var(--line);
+		border-radius: 999px;
+	}
+	.socials a:hover {
+		border-color: var(--accent);
+	}
+	.widget {
+		padding: 1.2rem 1.3rem;
+	}
+	h3 {
+		margin: 0 0 0.9rem;
+		font-family: var(--mono);
+		font-size: 0.72rem;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--accent);
+	}
+	.row {
+		display: flex;
+		align-items: center;
+		gap: 0.8rem;
+		padding: 0.45rem 0;
+		font-size: 0.86rem;
+		line-height: 1.4;
+		color: var(--text-strong);
+		transition: translate 0.25s var(--ease), color 0.2s;
+	}
+	.row:not(.recent) {
+		display: block;
+	}
+	.row:hover {
+		translate: 4px 0;
+		color: var(--accent);
+	}
+	.row img {
+		flex: 0 0 52px;
+		object-fit: cover;
+		border-radius: 9px;
+	}
+	small {
+		display: block;
+		font-family: var(--mono);
+		font-size: 0.68rem;
+		color: var(--faint);
+	}
+	.tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35rem;
+	}
+</style>

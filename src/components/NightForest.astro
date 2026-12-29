@@ -1,0 +1,36 @@
+---
+// Page banner: animated forest behind the title. Content in the slot sits below it.
+interface Props {
+	title: string;
+	lead?: string;
+}
+const { title, lead } = Astro.props;
+---
+
+<div class="banner-text">
+	<h1>{title}</h1>
+	{lead && <p>{lead}</p>}
+</div>
+
+<style>
+	.banner-text {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		min-height: 27rem;
+		padding: 4rem 1rem 0;
+		text-align: center;
+		text-shadow: 0 4px 30px rgba(5, 14, 18, 0.9);
+	}
+	h1 {
+		margin: 0 0 0.6rem;
+		font-size: clamp(3.2rem, 9vw, 6rem);
+		letter-spacing: -0.06em;
+	}
+	p {
+		margin: 0;
+		font-weight: 600;
+		color: var(--text-strong);
+	}
+</style>

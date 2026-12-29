@@ -1,0 +1,113 @@
+---
+import type { Post } from '../lib/posts';
+import PostList from './PostList.astro';
+import Sidebar from './Sidebar.astro';
+
+interface Props {
+	posts: Post[];
+	filter?: boolean;
+}
+const { posts, filter = false } = Astro.props;
+---
+
+<div class="feed">
+	<section class="posts" data-view="list">
+		<div class="bar">
+			<h2>Posts</h2>
+			<div role="group" aria-label="Layout">
+				<button type="button" data-set-view="list" aria-pressed="true">List</button>
+				<button type="button" data-set-view="grid" aria-pressed="false">Grid</button>
+			</div>
+		</div>
+		<PostList posts={posts} filter={filter} empty="No writeups yet." />
+	</section>
+	<Sidebar />
+</div>
+
+<style>
+	.feed {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 300px;
+		gap: 2rem;
+		align-items: start;
+	}
+	.bar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: 1rem;
+	}
+	.bar h2 {
+		margin: 0;
+		font-family: var(--mono);
+		font-size: 0.75rem;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--muted);
+	}
+	button {
+		padding: 0.3rem 0.8rem;
+		font: inherit;
+		font-size: 0.8rem;
+		color: var(--muted);
+		background: none;
+		border: 1px solid var(--line);
+		border-radius: 8px;
+		cursor: pointer;
+	}
+	button[aria-pressed='true'] {
+		color: var(--text-strong);
+		border-color: var(--accent);
+	}
+	.posts :global(.grid) {
+		grid-template-columns: 1fr;
+	}
+	.posts[data-view='grid'] :global(.grid) {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	@media (min-width: 621px) {
+		.posts[data-view='list'] :global(.post-card) {
+			flex-direction: row;
+			min-height: 220px;
+		}
+		.posts[data-view='list'] :global(.post-card .thumb) {
+			flex: 0 0 40%;
+			aspect-ratio: auto;
+			border-bottom: none;
+			border-right: 1px solid var(--line);
+		}
+		.posts[data-view='list'] :global(.post-card .thumb img) {
+			position: absolute;
+			inset: 0;
+		}
+		.posts[data-view='list'] :global(.post-card .body) {
+			justify-content: center;
+		}
+	}
+	@media (max-width: 980px) {
+		.feed {
+			grid-template-columns: 1fr;
+		}
+	}
+	@media (max-width: 620px) {
+		.posts[data-view='grid'] :global(.grid) {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>
+
+<script>
+	const section = document.querySelector<HTMLElement>('[data-view]');
+	const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-set-view]'));
+	const set = (view: string) => {
+		if (section) section.dataset.view = view;
+		buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.setView === view)));
+	};
+	buttons.forEach((b) =>
+		b.addEventListener('click', () => {
+			set(b.dataset.setView!);
+			try { localStorage.setItem('post-view', b.dataset.setView!); } catch {}
+		}),
+	);
+	try { set(localStorage.getItem('post-view') ?? 'list'); } catch {}
+</script>

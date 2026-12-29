@@ -1,0 +1,171 @@
+---
+// Full-window animated background: a forest photograph with drifting mist,
+// falling leaves and fireflies. Rendered on every page from <SiteEffects />.
+// Photo: "Misty Mountains" (Unsplash), CC0, via Wikimedia Commons.
+// no moving particles behind pages people read
+const calm = /^\/(blog|writeups|achievements|cheatsheets)(\/|$)/.test(Astro.url.pathname);
+const dim = Astro.url.pathname !== '/';
+let seed = 7;
+const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+const leaves = Array.from({ length: 18 }, () => ({ x: rand() * 110, size: 8 + rand() * 10, dur: 7 + rand() * 8, delay: -rand() * 15 }));
+const flies = Array.from({ length: 34 }, () => ({
+	x: rand() * 100,
+	y: 35 + rand() * 60,
+	size: 3 + rand() * 4,
+	dur: 4 + rand() * 5,
+	delay: -rand() * 12,
+}));
+---
+
+
+	<div class:list={['forest', { dim }]} aria-hidden="true">
+	<div class="photo"></div>
+	<span class="cloud" style="top:18%;--dur:38s;--delay:-8s" />
+	<span class="cloud" style="top:34%;--dur:55s;--delay:-34s" />
+	<div class="mist" style="--n:0" />
+	<div class="mist" style="--n:1" />
+	{!calm && flies.map((f) => (
+		<i style={`left:${f.x}%;top:${f.y}%;width:${f.size}px;height:${f.size}px;--dur:${f.dur}s;--delay:${f.delay}s`} />
+	))}
+	{!calm && leaves.map((l) => <em style={`left:${l.x}%;width:${l.size}px;height:${l.size * 0.6}px;--dur:${l.dur}s;--delay:${l.delay}s`} />)}
+	</div>
+
+<style>
+	.forest {
+		position: fixed;
+		inset: 0;
+		z-index: -1;
+		overflow: hidden;
+		pointer-events: none;
+	}
+	/* darker behind long text so it stays readable */
+	.dim .photo {
+		filter: brightness(0.3) saturate(1.1);
+	}
+	.photo {
+		position: absolute;
+		inset: -24px;
+		background: url('/forest.jpg') center 55% / cover;
+		filter: brightness(0.7) contrast(1.15) saturate(1.2);
+		animation: zoom 28s ease-in-out infinite alternate;
+		translate: calc(var(--mx, 0) * -20px) calc(var(--my, 0) * -12px);
+		transition: translate 0.5s var(--ease);
+	}
+	@keyframes zoom {
+		to { scale: 1.09; }
+	}
+	/* teal tint over the photo, fading into the page */
+	.photo::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(rgba(14, 32, 42, 0.35), rgba(16, 48, 60, 0.2) 50%, rgba(16, 36, 46, 0.45));
+	}
+	.cloud {
+		position: absolute;
+		left: 0;
+		width: 420px;
+		height: 90px;
+		background: radial-gradient(ellipse, rgba(190, 215, 225, 0.14), transparent 68%);
+		animation: cross var(--dur) var(--delay) linear infinite;
+	}
+	@keyframes cross {
+		from { transform: translateX(-440px); }
+		to { transform: translateX(100vw); }
+	}
+	em {
+		position: absolute;
+		top: -20px;
+		border-radius: 100% 0;
+		background: var(--accent);
+		animation: fall var(--dur) var(--delay) linear infinite;
+		/* 'translate' is the push from the pointer, on top of the falling 'transform' */
+		transition: translate 0.7s var(--ease);
+	}
+	@keyframes fall {
+		to { transform: translate(-220px, 110vh) rotate(720deg); }
+	}
+	.mist {
+		position: absolute;
+		left: -50%;
+		width: 200%;
+		height: 34%;
+		bottom: calc(6% + var(--n) * 8%);
+		background: radial-gradient(ellipse at 30% 50%, rgba(150, 190, 204, 0.07), transparent 60%),
+			radial-gradient(ellipse at 72% 60%, rgba(150, 190, 204, 0.05), transparent 55%);
+		animation: drift calc(38s + var(--n) * 14s) ease-in-out infinite alternate;
+	}
+	@keyframes drift {
+		from { transform: translateX(-12%); }
+		to { transform: translateX(12%); }
+	}
+	i {
+		position: absolute;
+		border-radius: 50%;
+		background: var(--accent-light);
+		box-shadow: 0 0 8px 3px rgba(var(--accent-rgb), 0.45);
+		opacity: 0;
+		animation: fly var(--dur) var(--delay) ease-in-out infinite;
+	}
+	@keyframes fly {
+		25% { opacity: 0.9; transform: translate(18px, -24px); }
+		50% { opacity: 0.2; transform: translate(-10px, -44px); }
+		75% { opacity: 0.8; transform: translate(-26px, -16px); }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		i, em, .cloud { display: none; }
+		.photo { animation: none; translate: none; }
+	}
+</style>
+
+<script>
+	// Play with the leaves: the pointer blows them away.
+	const scene = document.querySelector<HTMLElement>('.forest');
+	const leaves = Array.from(scene?.querySelectorAll<HTMLElement>('em') ?? []);
+	if (scene && leaves.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+		const reach = 130;
+		let queued = false;
+		let x = 0;
+		let y = 0;
+		const blow = () => {
+			queued = false;
+			for (const leaf of leaves) {
+				const r = leaf.getBoundingClientRect();
+				const dx = r.left - x;
+				const dy = r.top - y;
+				const d = Math.hypot(dx, dy) || 1;
+				if (d < reach) {
+					const push = (reach - d) * 1.4;
+					leaf.style.translate = `${(dx / d) * push}px ${(dy / d) * push}px`;
+				} else if (d > reach * 2) leaf.style.translate = '';
+			}
+		};
+		addEventListener(
+			'pointermove',
+			(e) => {
+				x = e.clientX;
+				y = e.clientY;
+				if (!queued) {
+					queued = true;
+					requestAnimationFrame(blow);
+				}
+			},
+			{ passive: true },
+		);
+	}
+</script>
+
+<script>
+	const forest = document.querySelector<HTMLElement>('.forest');
+	if (forest && matchMedia('(hover: hover)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+		addEventListener(
+			'pointermove',
+			(e) => {
+				forest.style.setProperty('--mx', (e.clientX / innerWidth - 0.5).toFixed(3));
+				forest.style.setProperty('--my', (e.clientY / innerHeight - 0.5).toFixed(3));
+			},
+			{ passive: true },
+		);
+	}
+</script>

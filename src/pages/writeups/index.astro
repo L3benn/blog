@@ -2,8 +2,8 @@
 import BaseHead from '../../components/BaseHead.astro';
 import Footer from '../../components/Footer.astro';
 import Header from '../../components/Header.astro';
-import PageHeader from '../../components/PageHeader.astro';
-import PostList from '../../components/PostList.astro';
+import Feed from '../../components/Feed.astro';
+import NightForest from '../../components/NightForest.astro';
 import { SITE_TITLE } from '../../consts';
 import { getPosts } from '../../lib/posts';
 
@@ -34,11 +34,8 @@ const categories = [
 	</head>
 	<body>
 		<Header />
-		<main>
-			<PageHeader eyebrow="Writeups" lead="Detailed walkthroughs for CTF challenges and Hack The Box machines.">
-				Every exploit, <em>explained.</em>
-			</PageHeader>
-
+		<NightForest title="writeups" lead="Every exploit, explained." />
+		<main class="with-banner">
 			<div class="categories">
 				{categories.map((c, i) => (
 					<a class="card category" href={c.href} data-reveal style={`--i:${i}`}>
@@ -54,20 +51,13 @@ const categories = [
 				))}
 			</div>
 
-			<section class="section">
-				<div class="section-head" data-reveal>
-					<div>
-						<p class="eyebrow">Archive</p>
-						<h2>All writeups</h2>
-					</div>
-				</div>
-				<PostList posts={posts} filter empty="No writeups yet." />
-			</section>
+			<Feed posts={posts} filter />
 		</main>
 		<Footer />
 
 		<style>
 			.categories {
+				margin-bottom: 2.5rem;
 				display: grid;
 				grid-template-columns: repeat(2, minmax(0, 1fr));
 				gap: 1.25rem;

@@ -4,27 +4,27 @@
    Minimal / terminal flavour — no gradients, grain or background art.
    ────────────────────────────────────────────────────────────── */
 :root {
-	--bg: #232425;
-	--surface-1: #2b2c2e;
-	--surface-2: #303133;
-	--surface-3: #3b3d42;
-	--card-bg: #282a2b;
-	--line: rgba(255, 255, 255, 0.08);
-	--line-strong: rgba(255, 255, 255, 0.16);
+	--bg: #172730;
+	--surface-1: #1d303a;
+	--surface-2: #243a44;
+	--surface-3: #35505b;
+	--card-bg: rgba(20, 36, 45, 0.82);
+	--line: rgba(190, 215, 222, 0.11);
+	--line-strong: rgba(190, 215, 222, 0.22);
 
-	--text-strong: #ececed;
-	--text: #a9a9b3;
-	--muted: #8b8d94;
-	--faint: #65676d;
+	--text-strong: #e8e6ec;
+	--text: #b4bfc6;
+	--muted: #92a5ad;
+	--faint: #6d858e;
 
 	--flak: #9db487;
 	--flak-rgb: 157, 180, 135;
 
-	--accent: #fe5186;
-	--accent-light: #ff7aa3;
-	--accent-dark: #e03a6f;
-	--accent-rgb: 254, 81, 134;
-	--on-accent: #1c0410;
+	--accent: #ee5446;
+	--accent-light: #ff7b6c;
+	--accent-dark: #c93428;
+	--accent-rgb: 238, 84, 70;
+	--on-accent: #1d0503;
 
 	--sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 	--serif: var(--font-instrument), 'Iowan Old Style', Georgia, serif;
@@ -75,6 +75,10 @@ main {
 	max-width: calc(var(--wrap) + var(--gutter) * 2);
 	margin: 0 auto;
 	padding: 8.5rem var(--gutter) 5rem;
+}
+
+main.with-banner {
+	padding-top: 1rem;
 }
 
 /* ── Type ─────────────────────────────────────────────────── */
@@ -195,7 +199,7 @@ kbd {
 	font-size: 0.92rem;
 	font-weight: 500;
 	line-height: 1.2;
-	color: #08090b;
+	color: #0f1b21;
 	background: var(--text-strong);
 	border: 1px solid transparent;
 	border-radius: 999px;
@@ -203,7 +207,7 @@ kbd {
 	transition: transform 0.25s var(--ease), box-shadow 0.25s, background 0.2s, border-color 0.2s, color 0.2s;
 }
 .btn:hover {
-	color: #08090b;
+	color: #0f1b21;
 	background: #fff;
 	transform: translateY(-1px);
 }
@@ -249,13 +253,30 @@ kbd {
 	display: block;
 	color: inherit;
 	background: var(--card-bg);
+	backdrop-filter: blur(8px);
 	border: 1px solid var(--line);
 	border-radius: var(--radius);
 	overflow: hidden;
-	transition: border-color 0.25s, background 0.25s;
+	transition: border-color 0.25s, background 0.25s, translate 0.3s var(--ease), box-shadow 0.3s, opacity 0.8s var(--ease), transform 0.8s var(--ease);
+}
+/* light that follows the pointer across cards */
+.card::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background: radial-gradient(260px circle at var(--px, 50%) var(--py, 50%), rgba(var(--accent-rgb), 0.13), transparent 70%);
+	opacity: 0;
+	transition: opacity 0.3s;
+}
+a.card:hover::after,
+.card.hoverable:hover::after {
+	opacity: 1;
 }
 a.card:hover,
 .card.hoverable:hover {
+	translate: 0 -4px;
+	box-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.7);
 	color: inherit;
 	border-color: var(--line-strong);
 	background: var(--surface-2);
@@ -408,8 +429,8 @@ code {
 	padding: 0.12em 0.4em;
 	font-family: var(--mono);
 	font-size: 0.86em;
-	color: #d6d6da;
-	background: #3b3d42;
+	color: #e8e6ec;
+	background: #101e25;
 	border-radius: 5px;
 }
 
@@ -420,7 +441,7 @@ pre {
 	overflow-x: auto;
 	font-size: 0.9rem;
 	line-height: 1.7;
-	background: #3b3d42 !important;
+	background: #101e25 !important;
 	border: none;
 	border-radius: var(--radius-sm);
 	white-space: pre-wrap;
@@ -539,10 +560,6 @@ tbody tr:hover {
 @media (max-width: 720px) {
 	:root {
 		--gutter: 18px;
-	}
-	main {
-		padding-top: 6.5rem;
-		padding-bottom: 3.5rem;
 	}
 	.section {
 		margin-top: 4.5rem;
