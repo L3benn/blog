@@ -117,4 +117,6 @@ If a library turns a string into a property path, test it with `__proto__` and `
 
 Advisory: https://github.com/tjmehta/keypather/security/advisories/GHSA-jcmq-gm6w-m388
 
+> Simple bug, I know. But `__proto__` doesn't care how simple it is, so take care of it before it takes care of your `Object`. 🙂
+
 This bug was found with AI assistance.
