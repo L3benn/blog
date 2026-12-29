@@ -1,41 +1,117 @@
-import { getCollection } from 'astro:content';
+import { getCollection, render } from 'astro:content';
+import type { SearchDoc, SearchSection } from '../lib/search';
 
-// Lightweight index for the Ctrl+K command palette.
+/** Markdown to readable text. Code is kept verbatim: commands and payloads are what people search for. */
+function clean(markdown: string): string {
+	let inCode = false;
+	const out: string[] = [];
+	for (const line of markdown.split('\n')) {
+		if (/^\s*(```|~~~)/.test(line)) {
+			inCode = !inCode;
+			continue;
+		}
+		if (inCode) {
+			out.push(line);
+			continue;
+		}
+		if (/^\s*\|?[\s:|-]+\|[\s:|-]*$/.test(line)) continue; // table divider
+		out.push(
+			line
+				.split(/(`[^`]*`)/)
+				.map((part) =>
+					part.startsWith('`')
+						? part.slice(1, -1)
+						: part
+								.replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+								.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+								.replace(/<\/?[a-z][^>]*>/gi, '')
+								.replace(/\*\*|__|^\s*>\s?|\|/g, ' '),
+				)
+				.join(''),
+		);
+	}
+	return out.join(' ').replace(/\s+/g, ' ').trim();
+}
+
+/** Split at headings (ignoring "#" comments inside code) so results can link to the exact section. */
+function split(body: string, headings: { slug: string; text: string }[]): SearchSection[] {
+	const chunks: string[][] = [[]];
+	let inCode = false;
+	for (const line of body.split('\n')) {
+		if (/^\s*(```|~~~)/.test(line)) inCode = !inCode;
+		if (!inCode && /^#{1,6}\s/.test(line)) chunks.push([]);
+		else chunks[chunks.length - 1].push(line);
+	}
+	return chunks
+		.map((lines, i) => ({
+			heading: headings[i - 1]?.text ?? '',
+			anchor: headings[i - 1]?.slug ?? '',
+			text: clean(lines.join('\n')),
+		}))
+		.filter((s) => s.heading || s.text);
+}
+
 export async function GET() {
-	const posts = (await getCollection('blog')).sort(
-		(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
-	);
-	const sheets = await getCollection('cheatsheets');
-	const certs = await getCollection('certs');
+	const byDate = <T extends { data: { pubDate?: Date } }>(list: T[]) =>
+		list.sort((a, b) => (b.data.pubDate?.valueOf() ?? 0) - (a.data.pubDate?.valueOf() ?? 0));
 
-	const items = [
-		{ title: 'Home', url: '/', type: 'Page', extra: '' },
-		{ title: 'Writeups', url: '/writeups/', type: 'Page', extra: 'ctf htb' },
-		{ title: 'Cheatsheets', url: '/cheatsheets/', type: 'Page', extra: '' },
-		{ title: 'Certifications', url: '/certs/', type: 'Page', extra: 'certs' },
-		{ title: 'About', url: '/about/', type: 'Page', extra: 'cv contact' },
-		{ title: 'Full-text search', url: '/search/', type: 'Page', extra: '' },
-		...posts.map((p) => ({
+	const docs: SearchDoc[] = [];
+
+	for (const p of byDate(await getCollection('blog'))) {
+		docs.push({
+			type: 'Writeup',
 			title: p.data.title,
 			url: `/blog/${p.id}/`,
-			type: 'Writeup',
-			extra: `${p.data.description} ${p.data.tags.join(' ')}`,
-		})),
-		...sheets.map((s) => ({
+			desc: p.data.description,
+			tags: p.data.tags,
+			date: p.data.pubDate.toISOString().slice(0, 10),
+			sections: split(p.body ?? '', (await render(p)).headings),
+		});
+	}
+	for (const s of byDate(await getCollection('cheatsheets'))) {
+		docs.push({
+			type: 'Cheatsheet',
 			title: s.data.title,
 			url: `/cheatsheets/${s.id}/`,
-			type: 'Cheatsheet',
-			extra: `${s.data.description} ${s.data.category}`,
-		})),
-		...certs.map((c) => ({
+			desc: s.data.description,
+			tags: [s.data.category],
+			date: '',
+			sections: split(s.body ?? '', (await render(s)).headings),
+		});
+	}
+	for (const a of byDate(await getCollection('achievements'))) {
+		docs.push({
+			type: 'Achievement',
+			title: a.data.title,
+			url: `/achievements/${a.id}/`,
+			desc: a.data.description,
+			tags: a.data.tags,
+			date: a.data.pubDate.toISOString().slice(0, 10),
+			sections: split(a.body ?? '', (await render(a)).headings),
+		});
+	}
+	for (const c of await getCollection('certs')) {
+		docs.push({
+			type: 'Cert',
 			title: c.data.title,
 			url: '/certs/',
-			type: 'Cert',
-			extra: `${c.data.issuer} ${c.data.skills.join(' ')}`,
-		})),
-	];
+			desc: c.data.description ?? '',
+			tags: [c.data.issuer, ...c.data.skills],
+			date: c.data.dateEarned.toISOString().slice(0, 10),
+			sections: [],
+		});
+	}
+	const page = (title: string, url: string, desc: string): SearchDoc => ({
+		type: 'Page', title, url, desc, tags: [], date: '', sections: [],
+	});
+	docs.push(
+		page('About', '/about/', 'Who I am, CV and contact'),
+		page('Writeups', '/writeups/', 'CTF and Hack The Box writeups'),
+		page('Cheatsheets', '/cheatsheets/', 'Command references'),
+		page('Certifications', '/certs/', 'Certifications earned'),
+	);
 
-	return new Response(JSON.stringify(items), {
+	return new Response(JSON.stringify(docs), {
 		headers: { 'Content-Type': 'application/json' },
 	});
 }

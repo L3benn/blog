@@ -1,88 +1,16 @@
 ---
-import { getCollection } from 'astro:content';
 import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
 import PageHeader from '../components/PageHeader.astro';
 import { SITE_TITLE } from '../consts';
-import fs from 'fs';
-import path from 'path';
-
-const posts = (await getCollection('blog')).sort(
-	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
-);
-const sheets = (await getCollection('cheatsheets')).sort(
-	(a, b) => (b.data.pubDate?.valueOf() ?? 0) - (a.data.pubDate?.valueOf() ?? 0),
-);
-const certs = (await getCollection('certs')).sort(
-	(a, b) => b.data.dateEarned.valueOf() - a.data.dateEarned.valueOf(),
-);
-
-function stripMd(text: string): string {
-	return text
-		.replace(/---[\s\S]*?---/, '')
-		.replace(/<[^>]*>/g, '')
-		.replace(/!\[.*?\]\(.*?\)/g, '')
-		.replace(/\[([^\]]*)\]\(.*?\)/g, '$1')
-		.replace(/[#*`>|_~-]/g, ' ')
-		.replace(/["']/g, '')
-		.replace(/\s+/g, ' ')
-		.trim()
-		.toLowerCase();
-}
-
-const contentDir = path.resolve('./src/content');
-
-const index: {
-	title: string;
-	desc: string;
-	body: string;
-	slug: string;
-	type: string;
-	date: string;
-}[] = [];
-
-for (const post of posts) {
-	const filePath = path.join(contentDir, 'blog', post.id + '.md');
-	const body = fs.existsSync(filePath) ? stripMd(fs.readFileSync(filePath, 'utf-8')) : '';
-	index.push({
-		title: post.data.title,
-		desc: post.data.description,
-		body,
-		slug: `/blog/${post.id}/`,
-		type: 'Writeup',
-		date: post.data.pubDate.toISOString().slice(0, 10),
-	});
-}
-for (const sheet of sheets) {
-	const filePath = path.join(contentDir, 'cheatsheets', sheet.id + '.md');
-	const body = fs.existsSync(filePath) ? stripMd(fs.readFileSync(filePath, 'utf-8')) : '';
-	index.push({
-		title: sheet.data.title,
-		desc: sheet.data.description,
-		body,
-		slug: `/cheatsheets/${sheet.id}/`,
-		type: 'Cheatsheet',
-		date: '',
-	});
-}
-for (const cert of certs) {
-	index.push({
-		title: cert.data.title,
-		desc: cert.data.description ?? '',
-		body: (cert.data.skills ?? []).join(' ').toLowerCase(),
-		slug: '/certs/',
-		type: 'Certification',
-		date: cert.data.dateEarned.toISOString().slice(0, 10),
-	});
-}
 ---
 
 <!doctype html>
 <html lang="en">
 	<head>
 		<BaseHead title={`Search - ${SITE_TITLE}`} description="Full-text search across all content" />
-		<style>
+		<style is:global>
 			.search-field {
 				position: relative;
 				margin-bottom: 1.5rem;
@@ -137,9 +65,56 @@ for (const cert of certs) {
 				color: inherit;
 				transition: padding 0.35s var(--ease), background 0.3s;
 			}
-			.result-item a:hover {
+			.result-item a:hover,
+			.result-item a:focus-visible {
 				padding-left: 1.1rem;
 				background: rgba(255, 255, 255, 0.025);
+			}
+			.result-item .result-hit {
+				padding: 0.6rem 0.4rem 0.8rem 1.4rem;
+				border-left: 2px solid var(--line);
+				margin-bottom: 0.4rem;
+			}
+			.hit-heading {
+				font-family: var(--mono);
+				font-size: 0.8rem;
+				color: var(--text-strong);
+			}
+			.hit-text {
+				margin: 0.25rem 0 0;
+				font-size: 0.85rem;
+				color: var(--muted);
+				overflow-wrap: anywhere;
+			}
+			.result-list mark {
+				color: var(--text-strong);
+				background: rgba(var(--accent-rgb), 0.35);
+				border-radius: 3px;
+			}
+			.search-filters {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.5rem;
+				margin-bottom: 0.9rem;
+			}
+			.search-filters button {
+				font-family: var(--mono);
+				font-size: 0.72rem;
+				padding: 0.4em 0.9em;
+				color: var(--muted);
+				background: var(--card-bg);
+				border: 1px solid var(--line);
+				border-radius: 999px;
+				cursor: pointer;
+			}
+			.search-filters button[aria-pressed='true'] {
+				color: var(--text-strong);
+				border-color: var(--accent);
+			}
+			.search-help {
+				margin: -0.8rem 0 1.4rem;
+				font-size: 0.8rem;
+				color: var(--faint);
 			}
 			.result-item h3 {
 				display: flex;
@@ -190,45 +165,92 @@ for (const cert of certs) {
 					>
 					<input type="text" id="search-input" class="search-box" placeholder="Try “kerberos”, “union select”, “ssrf”…" aria-label="Search" autofocus />
 				</div>
-				<div id="result-count" class="result-count">{index.length} items</div>
-				<ul id="result-list" class="result-list">
-					{index.map((item, i) => (
-						<li class="result-item" data-idx={i}>
-							<a href={item.slug}>
-								<h3><span class="result-type">{item.type}</span>{item.title}</h3>
-								{item.date && <div class="result-meta">{item.date}</div>}
-								<p class="result-desc">{item.desc}</p>
-							</a>
-						</li>
-					))}
-				</ul>
+				<p class="search-help">
+					Searches titles, text, commands and payloads. Use <code>"exact phrase"</code>, <code>!exclude</code>,
+					<code>type:cheatsheet</code>, <code>tag:htb</code>.
+				</p>
+				<div id="search-filters" class="search-filters" role="group" aria-label="Filter by type"></div>
+				<div id="result-count" class="result-count" aria-live="polite">Loading…</div>
+				<ul id="result-list" class="result-list"></ul>
+				<noscript>Search needs JavaScript.</noscript>
 			</div>
 		</main>
 		<Footer />
 
-		<script id="search-data" type="application/json" set:html={JSON.stringify(index)}></script>
 		<script>
-			const input = document.getElementById('search-input');
-			const list = document.getElementById('result-list');
-			const count = document.getElementById('result-count');
-			const items = Array.from(list.querySelectorAll('.result-item'));
-			const data = JSON.parse(document.getElementById('search-data').textContent);
+			import { createSearch, el, highlight, type SearchDoc } from '../lib/search';
 
-			input.addEventListener('input', () => {
-				const q = input.value.toLowerCase().trim();
-				let visible = 0;
-				for (let i = 0; i < items.length; i++) {
-					const d = data[i];
-					const match = q === '' ||
-						d.title.toLowerCase().includes(q) ||
-						d.desc.toLowerCase().includes(q) ||
-						d.body.includes(q);
-					items[i].style.display = match ? '' : 'none';
-					if (match) {
-						visible++;
-					}
+			const input = document.getElementById('search-input') as HTMLInputElement;
+			const list = document.getElementById('result-list')!;
+			const count = document.getElementById('result-count')!;
+			const filters = document.getElementById('search-filters')!;
+
+			const params = new URLSearchParams(location.search);
+			input.value = params.get('q') ?? '';
+			let type = params.get('type') ?? '';
+
+			async function start() {
+				const res = await fetch('/search.json');
+				if (!res.ok) throw new Error(String(res.status));
+				const search = createSearch((await res.json()) as SearchDoc[]);
+
+				function render() {
+					const all = search(input.value);
+					const { results, terms, corrections } = search(input.value, type);
+
+					filters.replaceChildren(
+						...['', 'Writeup', 'Cheatsheet', 'Achievement', 'Cert', 'Page'].map((t) => {
+							const n = t ? all.results.filter((r) => r.doc.type === t).length : all.results.length;
+							const button = el('button', '', `${t || 'All'} ${n}`);
+							button.type = 'button';
+							button.setAttribute('aria-pressed', String(t === type));
+							button.addEventListener('click', () => {
+								type = t;
+								render();
+							});
+							return button;
+						}),
+					);
+
+					const fixed = corrections.map(([from, to]) => `“${from}” → “${to}”`).join(', ');
+					count.textContent = `${results.length} result${results.length === 1 ? '' : 's'}${fixed ? ` · showing ${fixed}` : ''}`;
+
+					list.replaceChildren(
+						...results.map(({ doc, hits }) => {
+							const main = el('a', '', el('h3', '', el('span', 'result-type', doc.type), el('span', '', highlight(doc.title, terms))));
+							main.href = doc.url;
+							if (doc.date) main.append(el('div', 'result-meta', doc.date));
+							main.append(el('p', 'result-desc', highlight(doc.desc, terms)));
+							const links = hits.map((hit) => {
+								const a = el('a', 'result-hit', el('div', 'hit-heading', highlight(hit.heading || 'Introduction', terms)), el('p', 'hit-text', highlight(hit.snippet, terms)));
+								a.href = hit.url;
+								return a;
+							});
+							return el('li', 'result-item', main, ...links);
+						}),
+					);
+
+					const next = new URLSearchParams();
+					if (input.value) next.set('q', input.value);
+					if (type) next.set('type', type);
+					history.replaceState(null, '', next.size ? `?${next}` : location.pathname);
 				}
-				count.textContent = q ? `${visible} of ${items.length} items` : `${items.length} items`;
+
+				input.addEventListener('input', render);
+				render();
+			}
+
+			start().catch(() => (count.textContent = 'Search could not load. Reload the page to try again.'));
+
+			// arrow keys move between the box and the results
+			document.getElementById('search-app')!.addEventListener('keydown', (e) => {
+				if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+				const stops: HTMLElement[] = [input, ...list.querySelectorAll('a')];
+				const i = stops.indexOf(document.activeElement as HTMLElement);
+				const next = stops[i + (e.key === 'ArrowDown' ? 1 : -1)];
+				if (i < 0 || !next) return;
+				e.preventDefault();
+				next.focus();
 			});
 		</script>
 	</body>

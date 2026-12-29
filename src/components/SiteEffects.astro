@@ -136,13 +136,30 @@ import Backdrop from './Backdrop.astro';
 		overflow-y: auto;
 	}
 	#palette-list li a {
-		display: flex;
-		align-items: center;
-		gap: 0.9rem;
+		display: block;
 		padding: 0.62rem 0.8rem;
 		font-size: 0.94rem;
 		color: var(--text);
 		border-radius: 8px;
+	}
+	#palette-list .p-row {
+		display: flex;
+		align-items: center;
+		gap: 0.9rem;
+	}
+	#palette-list .p-snippet {
+		display: block;
+		margin-top: 0.2rem;
+		font-size: 0.78rem;
+		color: var(--muted);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	#palette-list mark {
+		color: var(--text-strong);
+		background: rgba(var(--accent-rgb), 0.35);
+		border-radius: 3px;
 	}
 	#palette-list li[aria-selected='true'] a {
 		color: var(--text-strong);
@@ -205,6 +222,8 @@ import Backdrop from './Backdrop.astro';
 </style>
 
 <script>
+	import { createSearch, el, highlight } from '../lib/search';
+
 	const root = document.documentElement;
 	const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -314,51 +333,39 @@ import Backdrop from './Backdrop.astro';
 	});
 
 	/* ── Command palette (Ctrl/⌘+K or /) ──────────────────────── */
-	type Item = { title: string; url: string; type: string; extra: string };
 	const palette = document.getElementById('palette') as HTMLDialogElement;
 	const pInput = document.getElementById('palette-input') as HTMLInputElement;
 	const pList = document.getElementById('palette-list')!;
-	let items: Item[] | null = null;
-	let shown: Item[] = [];
+	let search: ReturnType<typeof createSearch> | null = null;
+	let failed = false;
+	let shown: string[] = [];
 	let sel = 0;
 
 	function renderPalette() {
-		const terms = pInput.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-		shown = (items ?? [])
-			.map((it) => {
-				const title = it.title.toLowerCase();
-				const hay = `${title} ${it.type.toLowerCase()} ${it.extra.toLowerCase()}`;
-				if (!terms.every((t) => hay.includes(t))) return null;
-				const score = terms.reduce((n, t) => n + (title.startsWith(t) ? 3 : title.includes(t) ? 2 : 1), 0);
-				return { it, score };
-			})
-			.filter((x): x is { it: Item; score: number } => x !== null)
-			.sort((a, b) => b.score - a.score)
-			.slice(0, 12)
-			.map((x) => x.it);
+		const outcome = search?.(pInput.value);
+		const results = outcome?.results.slice(0, 12) ?? [];
+		const terms = outcome?.terms ?? [];
+		shown = results.map((r) => (terms.length && r.hits[0] ? r.hits[0].url : r.doc.url));
 		sel = Math.min(sel, Math.max(0, shown.length - 1));
 		pList.replaceChildren();
-		if (!shown.length) {
-			const li = document.createElement('li');
-			li.className = 'p-empty';
-			li.textContent = items ? 'No results.' : 'Loading…';
-			pList.appendChild(li);
+		if (!results.length) {
+			const message = failed ? 'Search could not load.' : search ? 'No results.' : 'Loading…';
+			pList.appendChild(el('li', 'p-empty', message));
 			return;
 		}
-		shown.forEach((it, i) => {
-			const li = document.createElement('li');
+		results.forEach(({ doc, hits }, i) => {
+			const title = el('span', 'p-title', highlight(doc.title, terms));
+			const a = el('a', '', el('span', 'p-row', title, el('span', 'p-type', doc.type)));
+			a.href = shown[i];
+			if (terms.length && hits[0]) {
+				const where = hits[0].heading ? `${hits[0].heading} · ` : '';
+				a.append(el('span', 'p-snippet', highlight(where + hits[0].snippet, terms)));
+			}
+			// an anchor on the current page does not reload, so close by hand
+			a.addEventListener('click', () => palette.close());
+			const li = el('li', '', a);
 			li.setAttribute('role', 'option');
 			li.setAttribute('aria-selected', String(i === sel));
-			const a = document.createElement('a');
-			a.href = it.url;
-			const title = document.createElement('span');
-			title.className = 'p-title';
-			title.textContent = it.title;
-			const type = document.createElement('span');
-			type.className = 'p-type';
-			type.textContent = it.type;
-			a.append(title, type);
-			li.appendChild(a);
 			li.addEventListener('pointermove', () => {
 				if (sel !== i) {
 					sel = i;
@@ -381,11 +388,14 @@ import Backdrop from './Backdrop.astro';
 		sel = 0;
 		palette.showModal();
 		renderPalette();
-		if (!items) {
+		if (!search) {
+			failed = false;
 			try {
-				items = await (await fetch('/search.json')).json();
+				const res = await fetch('/search.json');
+				if (!res.ok) throw new Error(String(res.status));
+				search = createSearch(await res.json());
 			} catch {
-				items = [];
+				failed = true;
 			}
 			renderPalette();
 		}
@@ -402,7 +412,8 @@ import Backdrop from './Backdrop.astro';
 			markSelected();
 		} else if (e.key === 'Enter' && shown[sel]) {
 			e.preventDefault();
-			window.location.href = shown[sel].url;
+			palette.close();
+			window.location.href = shown[sel];
 		}
 	});
 	palette.addEventListener('click', (e) => {
