@@ -1,0 +1,66 @@
+---
+import { getCollection } from 'astro:content';
+import BaseHead from '../../components/BaseHead.astro';
+import Footer from '../../components/Footer.astro';
+import FormattedDate from '../../components/FormattedDate.astro';
+import Header from '../../components/Header.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import { SITE_TITLE } from '../../consts';
+
+const items = (await getCollection('achievements')).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title={`Achievements - ${SITE_TITLE}`} description="Security advisories and other achievements" />
+	</head>
+	<body>
+		<Header />
+		<main>
+			<PageHeader eyebrow="Achievements" lead="Vulnerabilities I reported and other milestones.">
+				Found, <em>and reported.</em>
+			</PageHeader>
+
+			<ul class="items">
+				{items.map((item) => (
+					<li data-reveal>
+						<a class="card hoverable item" href={`/achievements/${item.id}/`}>
+							<p class="meta"><FormattedDate date={item.data.pubDate} /></p>
+							<h2>{item.data.title}</h2>
+							<p>{item.data.description}</p>
+						</a>
+					</li>
+				))}
+			</ul>
+		</main>
+		<Footer />
+		<style>
+			.items {
+				display: grid;
+				gap: 1.25rem;
+				margin: 0;
+				padding: 0;
+				list-style: none;
+			}
+			.item {
+				display: block;
+				padding: 1.6rem 1.7rem;
+				color: var(--muted);
+			}
+			.item h2 {
+				margin: 0 0 0.6rem;
+				font-size: 1.35rem;
+			}
+			.item p {
+				margin: 0;
+			}
+			.item .meta {
+				margin-bottom: 0.8rem;
+				font-family: var(--mono);
+				font-size: 0.72rem;
+				color: var(--faint);
+			}
+		</style>
+	</body>
+</html>

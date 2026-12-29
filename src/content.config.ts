@@ -40,4 +40,14 @@ const cheatsheets = defineCollection({
 	}),
 });
 
-export const collections = { blog, certs, cheatsheets };
+const achievements = defineCollection({
+	loader: glob({ base: './src/content/achievements', pattern: '**/*.{md,mdx}' }),
+	schema: z.object({
+		title: z.string(),
+		description: z.string(),
+		pubDate: z.coerce.date(),
+		tags: z.array(z.string()).optional().default([]),
+	}),
+});
+
+export const collections = { blog, certs, cheatsheets, achievements };
